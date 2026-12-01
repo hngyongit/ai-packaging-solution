@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { formatCurrency } from '@/lib/utils'
 import { useAddToCart } from '@/components/cart/use-add-to-cart'
 import { DeliveryEstimate } from '@/components/commerce/delivery-estimate'
+import { PriceVarianceMark } from '@/components/commerce/price-variance-mark'
 import { formatDimensions, formatLayers } from '@/features/products/utils'
 import { type StockMatch } from '@/lib/ai/types'
 
@@ -63,7 +64,7 @@ export function StockMatchCard({ match, rank }: { match: StockMatch; rank: numbe
         </div>
         <div>
           <dt className="uppercase tracking-wide">Đơn giá</dt>
-          <dd className="mt-0.5 font-medium text-gray-900">{formatCurrency(match.unitPrice)}</dd>
+          <dd className="mt-0.5 font-medium text-gray-900">{formatCurrency(match.unitPrice)}<PriceVarianceMark className="ml-1 align-middle" /></dd>
         </div>
       </dl>
 

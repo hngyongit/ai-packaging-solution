@@ -8,6 +8,7 @@ import { ArrowRight } from '@phosphor-icons/react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
+import { PriceVarianceMark } from '@/components/commerce/price-variance-mark'
 import { notifyCartUpdated } from '@/components/cart/cart-events'
 import { type CartLine } from '@/lib/data/cart'
 import { formatCurrency } from '@/lib/utils'
@@ -164,7 +165,7 @@ export function CartView({ initialLines, fullName }: { initialLines: CartLine[];
                 </div>
                 <div className="flex justify-between border-t pt-3">
                   <dt className="text-gray-600">Tạm tính</dt>
-                  <dd className="text-base font-semibold text-gray-950">{formatCurrency(total)}</dd>
+                  <dd className="text-base font-semibold text-gray-950">{formatCurrency(total)}<PriceVarianceMark className="ml-1" /></dd>
                 </div>
               </dl>
               <p className="text-xs text-gray-500">

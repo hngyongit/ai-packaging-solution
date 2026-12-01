@@ -1,6 +1,7 @@
 import { VOLUME_TIERS, VAT_PERCENTAGE } from '@/lib/config/pricing'
 import { formatCurrency } from '@/lib/utils'
 import { EmptyState } from '@/components/ui/empty-state'
+import { PriceVarianceMark } from '@/components/commerce/price-variance-mark'
 import { type CatalogProduct } from '../types'
 import {
   formatDimensions,
@@ -28,7 +29,7 @@ export function CatalogTable({ products }: CatalogTableProps) {
   return (
     <div>
       <p className="mb-3 text-xs text-gray-500">
-        Đơn giá tham khảo theo số lượng (chưa gồm VAT {VAT_PERCENTAGE}%)
+        Đơn giá tham khảo theo số lượng (chưa gồm VAT {VAT_PERCENTAGE}%)<PriceVarianceMark className="ml-1 align-text-bottom" />
       </p>
       <div className="overflow-x-auto rounded-lg border border-gray-200">
         <table className="min-w-full divide-y divide-gray-200">

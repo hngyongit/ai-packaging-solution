@@ -10,6 +10,7 @@ import { PrintPreviewStrip } from '@/components/order/print-preview-strip'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { PriceVarianceMark } from '@/components/commerce/price-variance-mark'
 import {
   formatCurrency,
   formatDateTime,
@@ -220,7 +221,7 @@ export default function ReorderForm({ selectedOrder, recentOrders }: ReorderForm
             <div className="rounded-lg bg-gray-50 p-3">
               <div className="flex items-center justify-between gap-3">
                 <span className="text-sm text-muted-foreground">Tổng tạm tính</span>
-                <span className="font-semibold text-foreground">{formatCurrency(estimatedTotal)}</span>
+                <span className="font-semibold text-foreground">{formatCurrency(estimatedTotal)}<PriceVarianceMark className="ml-1" /></span>
               </div>
               <p className="mt-1 text-xs text-muted-foreground">Giá cuối cùng sẽ được server tính lại theo dữ liệu hiện tại.</p>
             </div>

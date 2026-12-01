@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { DeliveryEstimate } from '@/components/commerce/delivery-estimate'
+import { PriceVarianceMark } from '@/components/commerce/price-variance-mark'
 import { formatCurrency } from '@/lib/utils'
 
 const schema = z.object({
@@ -167,12 +168,12 @@ function StockCheckoutContent() {
               </div>
               <div>
                 <dt className="text-xs font-medium text-gray-500">Đơn giá</dt>
-                <dd className="mt-0.5 text-sm">{formatCurrency(product.unitPrice)}</dd>
+                <dd className="mt-0.5 text-sm">{formatCurrency(product.unitPrice)}<PriceVarianceMark className="ml-1" /></dd>
               </div>
               <div className="sm:col-span-2 border-t pt-2 mt-2">
                 <dt className="text-xs font-medium text-gray-500">Tổng tạm tính</dt>
                 <dd className="mt-0.5 text-lg font-semibold text-gray-950">
-                  {formatCurrency(product.unitPrice * quantity)}
+                  {formatCurrency(product.unitPrice * quantity)}<PriceVarianceMark className="ml-1" />
                 </dd>
               </div>
             </dl>

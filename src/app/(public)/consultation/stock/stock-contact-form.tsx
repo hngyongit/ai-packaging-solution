@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { DEPOSIT_PERCENTAGE, DEPOSIT_THRESHOLD } from '@/lib/config/pricing'
+import { PriceVarianceMark } from '@/components/commerce/price-variance-mark'
 import { formatCurrency } from '@/lib/utils'
 import { type StockMatch } from '@/lib/ai/types'
 
@@ -136,7 +137,8 @@ export function StockContactForm({ match }: { match: StockMatch }) {
           💰 Tổng tiền ước tính:{' '}
           <span className="font-bold">
             {formatCurrency(match.unitPrice * match.suggestedQuantity)}
-          </span>{' '}
+          </span>
+          <PriceVarianceMark className="ml-1" />{' '}
           <span className="text-gray-500">(Staff sẽ xác nhận giá cuối)</span>
         </div>
 

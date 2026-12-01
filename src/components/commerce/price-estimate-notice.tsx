@@ -7,6 +7,10 @@ import { formatCurrency } from '@/lib/utils'
 // dao động — không phải cam kết giá cuối.
 const VARIANCE_PERCENT = 10
 
+/** Câu giải thích dùng chung cho notice và tooltip dấu ±. */
+export const VARIANCE_TEXT =
+  `Giá hiển thị là tạm tính, chưa phải giá chốt. Giá thật do xưởng xác nhận sau khi xem quy cách cụ thể và có thể chênh ±5% đến ±${VARIANCE_PERCENT}%.`
+
 function formatRange(total: number) {
   const low = Math.round((total * (100 - VARIANCE_PERCENT)) / 100)
   const high = Math.round((total * (100 + VARIANCE_PERCENT)) / 100)
