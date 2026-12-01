@@ -8,6 +8,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { useAddToCart } from '@/components/cart/use-add-to-cart'
 import { DeliveryEstimate } from '@/components/commerce/delivery-estimate'
+import { PriceVarianceMark } from '@/components/commerce/price-variance-mark'
 import { formatCurrency } from '@/lib/utils'
 import { type CartProduct } from '@/lib/data/products'
 
@@ -76,6 +77,7 @@ export function ProductCard({ product }: { product: CartProduct }) {
         <div className="mt-1 space-y-3 border-t border-gray-100 pt-4">
           <p className="text-lg font-semibold text-gray-950">
             {formatCurrency(product.basePrice)}
+            <PriceVarianceMark className="ml-1" />
             <span className="ml-1 text-xs font-normal text-gray-500">/ {product.unit === 'unit' ? 'thùng' : product.unit}</span>
           </p>
           <DeliveryEstimate kind="stock" compact />

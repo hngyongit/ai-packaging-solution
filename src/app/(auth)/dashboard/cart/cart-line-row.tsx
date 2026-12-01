@@ -5,6 +5,7 @@ import { Trash } from '@phosphor-icons/react'
 import { CartPrintEditor } from '@/components/cart/cart-print-editor'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { PriceVarianceMark } from '@/components/commerce/price-variance-mark'
 import { type CartLine } from '@/lib/data/cart'
 import { formatCurrency } from '@/lib/utils'
 import { formatDimensions, formatLayers } from '@/features/products/utils'
@@ -75,6 +76,7 @@ export function CartLineRow({
           </div>
           <p className="shrink-0 text-sm font-semibold text-gray-950">
             {formatCurrency((line.product?.basePrice ?? 0) * line.quantity)}
+            <PriceVarianceMark className="ml-1" />
           </p>
         </div>
 

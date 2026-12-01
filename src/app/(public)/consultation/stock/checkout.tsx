@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { formatCurrency } from '@/lib/utils'
+import { PriceVarianceMark } from '@/components/commerce/price-variance-mark'
 import { type StockMatch } from '@/lib/ai/types'
 import { DeliveryEstimate } from '@/components/commerce/delivery-estimate'
 
@@ -276,12 +277,12 @@ export default function StockCheckoutPage() {
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-600">Đơn giá:</span>
-                    <span className="text-gray-900">{formatCurrency(product.unitPrice)}</span>
+                    <span className="text-gray-900">{formatCurrency(product.unitPrice)}<PriceVarianceMark className="ml-1" /></span>
                   </div>
                   <div className="border-t border-gray-200 pt-3">
                     <div className="flex justify-between text-base font-semibold">
                       <span className="text-gray-900">Tổng ước tính:</span>
-                      <span className="text-blue-600">{formatCurrency(estimatedTotal)}</span>
+                      <span className="text-blue-600">{formatCurrency(estimatedTotal)}<PriceVarianceMark className="ml-1" /></span>
                     </div>
                     <p className="mt-1 text-xs text-gray-500">
                       * Nhân viên sẽ xác nhận giá cuối cùng trong vòng 24h
