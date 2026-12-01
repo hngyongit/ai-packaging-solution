@@ -1,6 +1,8 @@
 import { type AIProvider, type ProductOption } from './types'
 import { MockProvider } from './providers/mock'
-import { OpenAIProvider } from './providers/openai'
+import { AIError, OpenAIProvider } from './providers/openai'
+
+export { AIError }
 
 export function getAIProvider(): AIProvider {
   const apiKey = process.env.AI_API_KEY
