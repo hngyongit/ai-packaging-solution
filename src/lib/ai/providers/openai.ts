@@ -71,6 +71,12 @@ function buildUserPrompt(input: RecommendInput, catalog: ProductOption[]): strin
   return JSON.stringify({ input, catalog })
 }
 
+/**
+ * ai-box (new-api) nhận `enable_thinking` để tắt khối suy nghĩ của model qwen.
+ * Ngoài spec OpenAI nên SDK không có field — giữ kiểu Record để spread vào params.
+ */
+const NO_THINKING = { enable_thinking: false } as Record<string, unknown>
+
 export class OpenAIProvider implements AIProvider {
   readonly name = 'openai'
   private readonly client: OpenAI
@@ -109,6 +115,11 @@ export class OpenAIProvider implements AIProvider {
         response_format: { type: 'json_object' },
         temperature: 0.4,
         max_tokens: maxTokens,
+        // Tắt chế độ suy nghĩ của qwen3.7-plus: reasoning token chiếm ~2600/5300
+        // mỗi call, làm mất 45–55s và dồn JSON tới sát trần max_tokens. Kéo về
+        // ~11s, nằm gọn trong trần 60s của Vercel Hobby — không cần polling.
+        // SDK OpenAI không khai báo field này nên cast qua Record.
+        ...NO_THINKING,
       })
 
       const choice = completion?.choices?.[0]
@@ -179,6 +190,9 @@ export class OpenAIProvider implements AIProvider {
         ],
         response_format: { type: 'json_object' },
         temperature: 0.5,
+        // Viết lại 1–2 câu reason, không cần suy nghĩ dài; đã có fallback
+        // deterministic bên dưới nên tắt thinking để khỏi kéo dài request.
+        ...NO_THINKING,
       })
 
       const raw = completion.choices[0]?.message?.content
