@@ -51,6 +51,14 @@ function isBoxStyle(value: string | null | undefined): value is BoxStyle {
   return !!value && BOX_STYLES.some((s) => s === value)
 }
 
+/** Lỗi từ tầng AI — route dịch ra HTTP status đúng, không gộp vào 500 mù. */
+export class AIError extends Error {
+  constructor(message: string, readonly status = 502) {
+    super(message)
+    this.name = 'AIError'
+  }
+}
+
 function loadContext(): string {
   return readFileSync(join(process.cwd(), 'src/lib/ai/context.md'), 'utf8')
 }
@@ -72,40 +80,80 @@ export class OpenAIProvider implements AIProvider {
     this.client = new OpenAI({
       apiKey,
       baseURL: process.env.AI_BASE_URL ?? 'https://api.ai-box.vn/v1',
+      // Mặc định SDK timeout 10 phút — treo tới lúc đó thì Vercel đã cắt request.
+      timeout: 150_000,
+      // Tự retry theo finish_reason (bên dưới) nên tắt retry mù của SDK,
+      // tránh đốt token gấp đôi cho cùng một lỗi cắt JSON.
+      maxRetries: 0,
     })
     this.model = process.env.AI_MODEL ?? 'deepseek-v4-flash-0731'
   }
 
   async recommend(input: RecommendInput, catalog: ProductOption[]): Promise<AIRecommendation> {
-    const completion = await this.client.chat.completions.create({
-      model: this.model,
-      messages: [
-        { role: 'system', content: buildSystemPrompt() },
-        { role: 'user', content: buildUserPrompt(input, catalog) },
-      ],
-      response_format: { type: 'json_object' },
-      temperature: 0.4,
-    })
+    const messages = [
+      { role: 'system' as const, content: buildSystemPrompt() },
+      { role: 'user' as const, content: buildUserPrompt(input, catalog) },
+    ]
 
-    // Kiểm tra kỹ hơn trước khi đọc response
-    if (!completion?.choices?.[0]) {
-      throw new Error('AI API returned no choices — check model name, API key, or rate limits')
+    // qwen3.7-plus là reasoning model: reasoning token ăn vào cùng ngân sách
+    // completion nên JSON hay bị cắt giữa chừng (finish_reason='length') rồi
+    // JSON.parse ném -> 500 mù, token đã mất. Tăng dần max_tokens rồi retry
+    // 1 lần; sau đó hết cách thì báo lỗi rõ ràng, không đốt thêm token.
+    const budgets = [8000, 16000]
+    let lastError = 'AI không trả về kết quả'
+
+    for (const maxTokens of budgets) {
+      const completion = await this.client.chat.completions.create({
+        model: this.model,
+        messages,
+        response_format: { type: 'json_object' },
+        temperature: 0.4,
+        max_tokens: maxTokens,
+      })
+
+      const choice = completion?.choices?.[0]
+      if (!choice) throw new AIError('AI API returned no choices — check model name, API key, or rate limits')
+
+      const raw = choice.message?.content
+      if (!raw) throw new AIError('AI returned empty response')
+
+      if (choice.finish_reason === 'length') {
+        lastError = `JSON bị cắt vì hết max_tokens (${maxTokens})`
+        console.warn(`AI recommend truncated at max_tokens=${maxTokens}, reasoning=${completion.usage?.completion_tokens_details?.reasoning_tokens}`)
+        continue
+      }
+
+      let obj: unknown
+      try {
+        obj = JSON.parse(raw)
+      } catch {
+        lastError = 'AI trả về JSON không hợp lệ'
+        console.warn('AI recommend bad JSON, retrying. raw tail:', raw.slice(-200))
+        continue
+      }
+
+      const parsed = recommendationSchema.safeParse(obj)
+      if (!parsed.success) {
+        // Schema fail là lỗi nội dung, retry y nguyên prompt sẽ ra lỗi tương tự
+        // -> không retry, giữ token. Log đủ đường dẫn lỗi để sửa prompt.
+        const detail = parsed.error.issues
+          .map((i) => `${i.path.join('.') || '(root)'}: ${i.message}`)
+          .join('; ')
+        throw new AIError(`Kết quả AI không đúng cấu trúc: ${detail}`)
+      }
+
+      return {
+        ...parsed.data,
+        suggestedProductId: parsed.data.suggestedProductId ?? null,
+        // boxStyleId/boxStyleImageUrl: route validate id + tra imageUrl từ DB.
+        boxStyleId: isBoxStyle(parsed.data.boxStyleId) ? parsed.data.boxStyleId : null,
+        boxStyleImageUrl: null,
+        estimatedTotalMin: num(parsed.data.estimatedTotalMin, parsed.data.estimatedUnitPriceMin * input.desiredQuantity),
+        estimatedTotalMax: num(parsed.data.estimatedTotalMax, parsed.data.estimatedUnitPriceMax * input.desiredQuantity),
+      }
     }
 
-    const raw = completion.choices[0]?.message?.content
-    if (!raw) throw new Error('AI returned empty response')
-
-    const parsed = recommendationSchema.parse(JSON.parse(raw) as unknown)
-
-    return {
-      ...parsed,
-      suggestedProductId: parsed.suggestedProductId ?? null,
-      // boxStyleId/boxStyleImageUrl: route validate id + tra imageUrl từ DB.
-      boxStyleId: isBoxStyle(parsed.boxStyleId) ? parsed.boxStyleId : null,
-      boxStyleImageUrl: null,
-      estimatedTotalMin: num(parsed.estimatedTotalMin, parsed.estimatedUnitPriceMin * input.desiredQuantity),
-      estimatedTotalMax: num(parsed.estimatedTotalMax, parsed.estimatedUnitPriceMax * input.desiredQuantity),
-    }
+    throw new AIError(`AI recommend thất bại: ${lastError}`)
   }
 
   async matchStock(input: RecommendInput, catalog: StockOption[]): Promise<StockMatch[]> {
