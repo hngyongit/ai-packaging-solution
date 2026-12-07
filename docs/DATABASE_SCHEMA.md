@@ -533,7 +533,7 @@ Không log từng lượt — dashboard chỉ cần tổng, nên một dòng key
 - `FORCE ROW LEVEL SECURITY`, **không có policy** → anon đọc ra 0 dòng.
 - Seed `page_views = 306` (`ON CONFLICT DO NOTHING`, push lại không dồn số).
 
-> Bump: `src/middleware.ts` gọi `bumpPageView()` cho `GET` khớp `isPublicPagePath()` (`src/lib/data/site-metrics.ts`) — chỉ `/(public)` (`/`, `/shop`, `/consultation/*`, `/order`, `/pricing`, `/about`, `/dieline-lab`). `try/catch` nuốt lỗi để DB chết không làm hỏng trang khách.
+> Bump: `src/middleware.ts` gọi `bumpPageView()` cho `GET` khớp `isPublicPagePath()` (`src/lib/data/site-metrics.ts`) — chỉ `/(public)` (`/`, `/shop`, `/consultation/*`, `/order`, `/pricing`, `/about`, `/dieline-lab`). Ngoài ra bỏ request RSC (`isRscRequest()`: header `Next-Router-State-Tree` hoặc param `_rsc`) — App Router bắn chúng cho client navigation + `<Link prefetch>` tới đúng path trang, không lọc thì một lượt refresh đếm thành 5+. `try/catch` nuốt lỗi để DB chết không làm hỏng trang khách.
 > Đọc: `getPageViews()` trong `src/app/(staff)/staff/page.tsx` → card "Lượt truy cập".
 > Self-check: `npx tsx scripts/site-metrics-selfcheck.mts`.
 
