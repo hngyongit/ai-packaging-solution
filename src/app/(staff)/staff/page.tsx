@@ -8,6 +8,7 @@ import { assertStaff, ProductAdminError } from '@/lib/data/products-admin'
 import { listConsultations } from '@/lib/data/consultations-list'
 import { listOrders } from '@/lib/data/orders-list'
 import { getMonthRevenue, countOpenConsultations } from '@/lib/data/revenue'
+import { getPageViews } from '@/lib/data/site-metrics'
 import { StatCard } from './stat-card'
 import {
   WarningCircle,
@@ -26,8 +27,8 @@ export const dynamic = 'force-dynamic'
 interface StatItem {
   title: string
   value: string | number
-  href: string
-  icon: 'chat' | 'package' | 'trend' | 'warning'
+  href?: string
+  icon: 'chat' | 'package' | 'trend' | 'warning' | 'eye'
   color: 'amber' | 'blue' | 'emerald' | 'red'
 }
 
@@ -83,6 +84,7 @@ export default async function StaffDashboardPage() {
     todayOrders,
     monthRevenue,
     openIssues,
+    pageViews,
     recentConsultations,
     recentOrders,
   ] = await Promise.all([
@@ -90,6 +92,8 @@ export default async function StaffDashboardPage() {
     listOrders(profile, new URLSearchParams()),
     getMonthRevenue(),
     countOpenConsultations(),
+    // 0 nếu chưa push migration 20261207000000 — dashboard không được chết vì counter.
+    getPageViews().catch(() => 0),
     listConsultations({ sortBy: 'created_at', sortOrder: 'desc', perPage: 5 }),
     listOrders(profile, new URLSearchParams({ limit: '5' })),
   ])
@@ -122,6 +126,13 @@ export default async function StaffDashboardPage() {
       href: '/staff/consultations',
       icon: 'warning',
       color: 'red',
+    },
+    {
+      title: 'Lượt truy cập',
+      value: pageViews,
+      // Không có trang chi tiết — counter chỉ là một con số.
+      icon: 'eye',
+      color: 'blue',
     },
   ]
 
@@ -174,7 +185,7 @@ export default async function StaffDashboardPage() {
       )}
 
       {/* ── Stats Cards ──────────────────────────────────────── */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {statItems.map((item) => (
           <StatCard key={item.title} {...item} />
         ))}

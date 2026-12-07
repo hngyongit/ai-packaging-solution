@@ -3,18 +3,20 @@
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
 import { Card, CardContent } from '@/components/ui/card'
-import { 
-  WarningCircle as AlertIcon, 
-  ChatCircleText as ChatIcon, 
-  Package as PackageIcon, 
-  TrendUp as TrendIcon 
+import {
+  WarningCircle as AlertIcon,
+  ChatCircleText as ChatIcon,
+  Package as PackageIcon,
+  TrendUp as TrendIcon,
+  Eye as EyeIcon
 } from '@phosphor-icons/react'
 
 type StatCardProps = {
   title: string
   value: string | number
-  href: string
-  icon: 'chat' | 'package' | 'trend' | 'warning'
+  /** Bỏ trống nếu số liệu không có trang chi tiết để nhảy tới. */
+  href?: string
+  icon: 'chat' | 'package' | 'trend' | 'warning' | 'eye'
   color: 'amber' | 'blue' | 'emerald' | 'red'
 }
 
@@ -24,6 +26,7 @@ const ICON_MAP = {
   package: PackageIcon,
   trend: TrendIcon,
   warning: AlertIcon,
+  eye: EyeIcon,
 } as const
 
 export function StatCard({ 
@@ -42,19 +45,25 @@ export function StatCard({
   
   const Icon = ICON_MAP[iconName]
 
+  const card = (
+    <Card className="transition-shadow hover:shadow-md">
+      <CardContent className="flex items-center gap-4 p-4">
+        <div className={cn('rounded-lg p-3', colorMap[color])}>
+          <Icon className="h-6 w-6" weight="duotone" />
+        </div>
+        <div>
+          <p className="text-sm text-gray-500">{title}</p>
+          <p className="text-2xl font-bold text-gray-950">{value}</p>
+        </div>
+      </CardContent>
+    </Card>
+  )
+
+  if (!href) return card
+
   return (
     <Link href={href} className="block">
-      <Card className="transition-shadow hover:shadow-md">
-        <CardContent className="flex items-center gap-4 p-4">
-          <div className={cn('rounded-lg p-3', colorMap[color])}>
-            <Icon className="h-6 w-6" weight="duotone" />
-          </div>
-          <div>
-            <p className="text-sm text-gray-500">{title}</p>
-            <p className="text-2xl font-bold text-gray-950">{value}</p>
-          </div>
-        </CardContent>
-      </Card>
+      {card}
     </Link>
   )
 }

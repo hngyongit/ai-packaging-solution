@@ -515,6 +515,28 @@ CREATE POLICY "customer_addresses_customer_all" ON public.customer_addresses FOR
 > Checkout **không nhận text địa chỉ từ client**: `getAddressForCheckout(customerId, addressId?)` đọc DB rồi mới ghi snapshot vào `orders.contact_*` / `delivery_address`.
 > API: `/api/addresses` (GET list, POST = ensureDefault), `/api/addresses/[id]` (PATCH update|set-default, DELETE). UI: `src/components/checkout/address-picker.tsx` + `address-form-modal.tsx`.
 
+### 2.14 FUNCTION bump_site_metric(p_metric_key TEXT)
+
+Bộ đếm lượt truy cập trang phía khách, hiển thị ở staff dashboard (migration `20261207000000`).
+
+```sql
+CREATE TABLE public.site_metrics (
+  metric_key   TEXT PRIMARY KEY,
+  metric_value BIGINT NOT NULL DEFAULT 0,
+  updated_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+```
+
+Không log từng lượt — dashboard chỉ cần tổng, nên một dòng key/value + `INSERT ... ON CONFLICT DO UPDATE` là đủ và đọc tốn đúng một row.
+
+- `SECURITY DEFINER`, ghim `search_path`, `REVOKE EXECUTE ... FROM PUBLIC, anon, authenticated` → chỉ `service_role` gọi được (anon key nằm trong bundle trình duyệt, xem `20261012000000`).
+- `FORCE ROW LEVEL SECURITY`, **không có policy** → anon đọc ra 0 dòng.
+- Seed `page_views = 306` (`ON CONFLICT DO NOTHING`, push lại không dồn số).
+
+> Bump: `src/middleware.ts` gọi `bumpPageView()` cho `GET` khớp `isPublicPagePath()` (`src/lib/data/site-metrics.ts`) — chỉ `/(public)` (`/`, `/shop`, `/consultation/*`, `/order`, `/pricing`, `/about`, `/dieline-lab`). `try/catch` nuốt lỗi để DB chết không làm hỏng trang khách.
+> Đọc: `getPageViews()` trong `src/app/(staff)/staff/page.tsx` → card "Lượt truy cập".
+> Self-check: `npx tsx scripts/site-metrics-selfcheck.mts`.
+
 ---
 
 ## 3. File Storage — HAI đường, đừng nhầm

@@ -1,6 +1,7 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { getAuthenticatedProfile } from '@/lib/data/profile'
+import { bumpPageView, isPublicPagePath } from '@/lib/data/site-metrics'
 
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
@@ -31,6 +32,12 @@ export async function middleware(request: NextRequest) {
   } = await supabase.auth.getUser()
 
   const { pathname, searchParams } = request.nextUrl
+
+  // Lượt truy cập trang phía khách — đếm trước cả các nhánh redirect bên dưới,
+  // vì đây vẫn là một lượt khách mở trang. GET only: POST/HEAD không phải page view.
+  if (request.method === 'GET' && isPublicPagePath(pathname)) {
+    await bumpPageView()
+  }
 
   // Resolve authenticated profile (needed for role-based guards)
   const profile = await getAuthenticatedProfile(request)
