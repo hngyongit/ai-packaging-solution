@@ -1,7 +1,7 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { getAuthenticatedProfile } from '@/lib/data/profile'
-import { bumpPageView, isPublicPagePath } from '@/lib/data/site-metrics'
+import { bumpPageView, isPublicPagePath, isRscRequest } from '@/lib/data/site-metrics'
 
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
@@ -35,7 +35,9 @@ export async function middleware(request: NextRequest) {
 
   // Lượt truy cập trang phía khách — đếm trước cả các nhánh redirect bên dưới,
   // vì đây vẫn là một lượt khách mở trang. GET only: POST/HEAD không phải page view.
-  if (request.method === 'GET' && isPublicPagePath(pathname)) {
+  // Bỏ qua request RSC (client navigation + Link prefetch): chúng bắn tới đúng
+  // path trang nhưng không phải một lượt mở trang thật → 1 refresh = 1 count.
+  if (request.method === 'GET' && !isRscRequest(request) && isPublicPagePath(pathname)) {
     await bumpPageView()
   }
 

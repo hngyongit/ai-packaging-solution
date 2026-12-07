@@ -23,6 +23,24 @@ export function isPublicPagePath(pathname: string): boolean {
   return PUBLIC_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`))
 }
 
+/** Phần request cần để nhận diện RSC — vừa NextRequest, vừa object giả trong self-check. */
+type RscProbe = {
+  headers: { get(name: string): string | null }
+  nextUrl: { searchParams: URLSearchParams }
+}
+
+/**
+ * Request RSC của App Router: chuyển trang phía client và `<Link prefetch>` bắn tới
+ * đúng path trang nhưng có header `Next-Router-State-Tree` / param `_rsc`. Chúng không
+ * phải một lượt mở trang → phải loại, nếu không 1 refresh đếm thành 5+.
+ */
+export function isRscRequest(request: RscProbe): boolean {
+  return (
+    request.headers.get('next-router-state-tree') !== null ||
+    request.nextUrl.searchParams.has('_rsc')
+  )
+}
+
 export async function bumpPageView(): Promise<void> {
   const admin = await createAdminClient()
   const { error } = await admin.rpc('bump_site_metric', { p_metric_key: PAGE_VIEWS_KEY })
